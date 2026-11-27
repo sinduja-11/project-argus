@@ -3,43 +3,173 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}Project Argus{% endblock %}</title>
-  <link rel="stylesheet" href="/static/style.css" />
+  <title>{% block title %}Project Argus — Security Operations Center{% endblock %}</title>
+  <link rel="stylesheet" href="/static/soc_elite.css" />
 </head>
 <body>
-  <header class="navbar">
-    <div class="container navbar-inner">
-      <a href="/" class="brand">
-        <span class="brand-icon">&#9673;</span>
-        <span>Project Argus</span>
+  <div class="soc-device-frame">
+    <!-- Slim Left Icon Rail -->
+    <aside class="soc-rail">
+      <a href="/" class="rail-logo" title="Argus SOC">
+        &#9673;
       </a>
-      <nav class="nav-links">
-        <a href="/" class="nav-link {% if request.url.path == '/' %}active{% endif %}">Dashboard</a>
-        <a href="/alerts-view" class="nav-link {% if request.url.path == '/alerts-view' %}active{% endif %}">
-          Alerts
-          {% if unacked_alerts is defined and unacked_alerts > 0 %}
-            <span class="badge badge-critical">{{ unacked_alerts }}</span>
-          {% elif unacked_count is defined and unacked_count > 0 %}
-            <span class="badge badge-critical">{{ unacked_count }}</span>
-          {% endif %}
+      <nav class="rail-nav">
+        <a href="/" class="rail-btn {% if request.url.path == '/' %}active{% endif %}" title="SOC Command Overview">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
         </a>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="promptApiKey()" title="Set API Key for protected /api calls">API Key</button>
+        <a href="/queue" class="rail-btn {% if request.url.path == '/queue' %}active{% endif %}" title="Alert Triage Queue">
+          <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          <span id="rail-alert-dot" class="rail-badge" style="display: none;"></span>
+        </a>
+        <a href="/targets-view" class="rail-btn {% if request.url.path == '/targets-view' %}active{% endif %}" title="Scoped Perimeter Targets">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+        </a>
+        <a href="/reports" class="rail-btn {% if request.url.path == '/reports' %}active{% endif %}" title="Incident Reports & Export">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+        </a>
       </nav>
+      <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+        <button id="rail-demo-btn" class="chip-select" style="padding: 4px 8px; font-size: 0.65rem;" onclick="toggleDemoMode()" title="Toggle Simulated Threat Demo Mode">DEMO</button>
+      </div>
+    </aside>
+
+    <!-- Main Viewport -->
+    <div class="soc-viewport">
+      <!-- Topbar Filters -->
+      <header class="soc-topbar">
+        <select class="chip-select">
+          <option>Team: Cyber Defense</option>
+          <option>Team: Red Team Ops</option>
+          <option>Team: Cloud Sec</option>
+        </select>
+        <select class="chip-select">
+          <option>Region: Global (All)</option>
+          <option>Region: US-East</option>
+          <option>Region: EU-Central</option>
+          <option>Region: APAC</option>
+        </select>
+        <select class="chip-select">
+          <option>Time: Real-Time (Live)</option>
+          <option>Time: Last 24 Hours</option>
+          <option>Time: Last 7 Days</option>
+        </select>
+        <select class="chip-select">
+          <option>Framework: MITRE ATT&CK</option>
+          <option>Framework: CIS Top 18</option>
+          <option>Framework: NIST CSF</option>
+        </select>
+
+        <div class="top-search-wrap">
+          <span class="top-search-icon">&#128269;</span>
+          <input type="text" id="global-search" class="top-search-input" placeholder="Search threats, targets, CVEs..." onkeyup="handleSearch(event)" />
+        </div>
+
+        <button class="chip-select" onclick="window.location.reload()" title="Refresh Dashboard Telemetry">&#x21bb;</button>
+        <div class="soc-avatar" onclick="promptApiKey()" title="Operator Profile & API Auth">OP</div>
+      </header>
+
+      <!-- Page Content -->
+      <main style="flex: 1; display: flex; flex-direction: column;">
+        {% block content %}{% endblock %}
+      </main>
     </div>
-  </header>
+  </div>
 
-  <main class="container main-content">
-    {% block content %}{% endblock %}
-  </main>
-
-  <footer class="footer">
-    <div class="container">
-      <span>Project Argus &mdash; Authorized security monitoring only.</span>
+  <!-- Shared Triage Drawer -->
+  <div id="drawer-overlay" onclick="closeDrawer()"></div>
+  <aside id="alert-drawer">
+    <div class="drawer-hdr">
+      <span id="drawer-sev-badge" class="sev-badge sev-critical">CRITICAL</span>
+      <h2 id="drawer-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Alert Details</h2>
+      <button class="btn btn-sm btn-ghost" onclick="closeDrawer()">&times;</button>
     </div>
-  </footer>
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <div class="drawer-section-title">Telemetry Summary</div>
+        <div id="drawer-message" style="font-size: 0.95rem; font-weight: 500; margin-bottom: 8px;">-</div>
+        <div style="display: flex; gap: 16px; font-size: 0.8rem; color: var(--text-muted);">
+          <div>Target: <code id="drawer-target">-</code></div>
+          <div>SLA: <span id="drawer-sla" class="sla-timer">-</span></div>
+          <div>Age: <span id="drawer-age">-</span></div>
+        </div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">SOC Triage Classification</div>
+        <div class="form-row">
+          <label class="form-label">Status</label>
+          <select id="drawer-status" onchange="updateDrawerTriage()">
+            <option value="new">New</option>
+            <option value="investigating">Investigating</option>
+            <option value="escalated">Escalated</option>
+            <option value="resolved">Resolved</option>
+            <option value="false_positive">False Positive</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Analyst</label>
+          <input type="text" id="drawer-assignee" placeholder="Analyst handle" onblur="updateDrawerTriage()" />
+        </div>
+        <div class="form-row" style="align-items: flex-start;">
+          <label class="form-label" style="margin-top: 6px;">Notes</label>
+          <textarea id="drawer-notes" placeholder="Remediation actions taken..." onblur="updateDrawerTriage()"></textarea>
+        </div>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Scanner Findings (Raw Telemetry)</div>
+        <pre id="drawer-evidence" class="evidence-block">No scanner evidence available.</pre>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-section-title">Audit Timeline</div>
+        <div id="drawer-timeline" class="timeline"></div>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeDrawer()">Dismiss</button>
+      <button class="btn btn-primary btn-sm" onclick="saveAndAckDrawer()">Acknowledge & Close</button>
+    </div>
+  </aside>
 
-  <div id="toast-container" class="toast-container"></div>
-  <script src="/static/app.js"></script>
+  <!-- Add Target Modal -->
+  <div id="add-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-title">Register Scoped Target</div>
+      <form id="add-target-form" onsubmit="submitAddTarget(event)">
+        <div class="form-group">
+          <label for="target-name">Asset Identifier</label>
+          <input id="target-name" name="name" type="text" required placeholder="e.g. Core Gateway 01" />
+        </div>
+        <div class="form-group">
+          <label for="target-type">Asset Class</label>
+          <select id="target-type" name="target_type" required>
+            <option value="domain">Domain Hostname</option>
+            <option value="ip">IP Address</option>
+            <option value="url">Web Endpoint URL</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="target-value">Host / IP / URL Value</label>
+          <input id="target-value" name="value" type="text" required placeholder="example.com or 1.1.1.1" />
+        </div>
+        <div class="form-group">
+          <label for="target-interval">Scan Interval (Minutes)</label>
+          <input id="target-interval" name="scan_interval_minutes" type="number" min="1" max="10080" value="60" required />
+        </div>
+        <div class="form-group">
+          <label for="target-desc">Scope Description</label>
+          <input id="target-desc" name="description" type="text" placeholder="Internal DMZ or Cloud VPC" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Enroll Asset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="/static/soc.js"></script>
+  <script src="/static/soc_globe.js"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

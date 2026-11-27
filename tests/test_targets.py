@@ -77,6 +77,6 @@ def test_dashboard_html_routes_load(client):
     tid = res.json()["id"]
 
     assert client.get("/").status_code == 200
-    assert "Project Argus" in client.get("/").text
+    assert "Security Operations Center" in client.get("/").text
     assert client.get(f"/targets/{tid}").status_code == 200
     assert client.get("/alerts-view").status_code == 200

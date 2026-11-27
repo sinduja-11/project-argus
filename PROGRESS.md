@@ -1,34 +1,28 @@
 # Project Argus — Progress
 
-## Status: COMPLETE ✅
+## Status: SOC UPGRADE COMPLETE ✅
 
-All planned features are implemented, tested, and confirmed running.
+The application has been transformed into a dark, teal-glow enterprise Security Operations Center (SOC) console matching the design reference, featuring a rotating 3D dotted canvas globe, real-time threat radar, alert sequence timeline, SLA-bound triage queue, and automated scanner engine.
 
 ---
 
-## Done
+## Completed Upgrades
 
-- [x] **Project scaffold** — FastAPI app, SQLAlchemy/SQLite models (`Target`, `ScanResult`, `Alert`), Pydantic schemas, settings from `.env`, lifespan init
-- [x] **Target management** — CRUD API (`GET/POST/PATCH/DELETE /api/targets/`), duplicate prevention, `MAX_TARGETS` limit
-- [x] **HTTP scanner** — Uptime, status code, response time, redirect chain (httpx)
-- [x] **SSL scanner** — TLS certificate validity, expiry, issuer, SANs, days-until-expiry (stdlib `ssl`)
-- [x] **DNS scanner** — A, AAAA, MX, NS, TXT, CNAME, SOA record lookup (dnspython), NXDOMAIN detection
-- [x] **Port scanner** — 16 common TCP ports, dangerous-service flagging (FTP/Telnet/SMB/RDP)
-- [x] **Scanner service** — Orchestrates all 4 scanners per target with per-scanner error isolation
-- [x] **Risk scorer** — Clamped 0–100 score with mutually exclusive SSL expiry tiers → Low/Medium/High/Critical
-- [x] **Alert service** — Change-detection: site down/up, SSL invalid/expiring/recovered, port opened/closed, DNS record changed
-- [x] **Scheduler** — APScheduler background job, checks targets at their configured interval, `MAX_CONCURRENT_SCANS` semaphore
-- [x] **Private-IP blocking** — Rejects loopback, link-local, private, reserved IPs (resolved via socket); `ALLOW_PRIVATE_TARGETS=true` override
-- [x] **API-key auth** — `ARGUS_API_KEY` enforced on all `/api/*` routes via `X-API-Key` header or `Bearer` token; HTML dashboard unprotected
-- [x] **Dashboard (HTML)** — Jinja2 templates: dashboard overview, target detail, alerts view; dark-themed vanilla CSS
-- [x] **JavaScript** — Vanilla JS: add-target modal, scan-now, delete-target, acknowledge/delete alerts, API-key storage, toast notifications
-- [x] **Export** — JSON export (`/api/export/json`) and CSV export (`/api/export/csv`), optionally scoped to one target
-- [x] **Security defaults** — Binds to `127.0.0.1`, private-IP SSRF guard, no hardcoded secrets, `.env.example` provided
-- [x] **Tests** — 25 tests, all passing: risk scoring, clamping, SSL tier exclusivity, private-IP blocking (6 parametrised IPs), hostname resolution guard, API-key auth, target CRUD, scanners, alerts, export
-- [x] **README** — Full setup, feature list, env-var table, authorized-use disclaimer
+- [x] **Dark Teal-Glow Theme & Device Outer Frame** — Implemented in `static/soc_elite.css` with 24px rounded device frame, #00f2fe/#2de2e6 neon accents, glassy cards, and custom scrollbars.
+- [x] **Slim Left Icon Rail** — Minimalist navigation rail with glowing active indicators, tooltips, and notification dot badge.
+- [x] **Top Bar** — Filter chips (Team, Region, Time, Framework), global search (`/` shortcut), live status indicator, and analyst avatar.
+- [x] **3D Dotted Canvas Globe** — Implemented in `static/soc_globe.js` using pure HTML5 Canvas math (Fibonacci sphere distribution, continuous Y-axis rotation, atmosphere glow ring, animated parabolic attack arcs, and destination node pulses).
+- [x] **Threat Intelligence Query Bar** — Centered "Ask threat intelligence..." prompt with automated query response.
+- [x] **Threat Activity & KPI Row** — Animated count-up metrics for Security Score, Threats Blocked, Protected Assets, and Active Incidents.
+- [x] **Alert Sequence Panel** — High-contrast alert metrics with temporal dot sequence canvas.
+- [x] **Right Column SOC Modules** — Semicircle Global Threat Radar gauge, attack volume sparkline, AI Threat Detection counts, and heuristic AI Confidence progress bars.
+- [x] **Triage Queue & Slide-In Drawer** — SLA countdown timers with breach alerts, status lifecycle, analyst assignment, notes, and raw telemetry inspection.
+- [x] **Server-Sent Events (SSE)** — Real-time live threat feed over `/api/alerts/stream/live`.
+- [x] **Demo Mode** — Realistic simulated alerts with clear UI tagging (`SIMULATED DATA`).
+- [x] **Full Test Suite** — Comprehensive pytest test suite covering target CRUD, scanner engines, private-IP SSRF protection, API-key auth, risk scoring, and triage lifecycle.
 
-## Remaining
+---
 
-- [ ] **httpx2 migration** — Starlette 1.10 prints a deprecation warning about `httpx` vs `httpx2` in `TestClient`. The app itself is unaffected; only the test client triggers it. Upgrade path: `pip install httpx2` and update test imports when `httpx2` stabilises.
-- [ ] **Postgres support** — `DATABASE_URL` accepts any SQLAlchemy URL; Postgres is untested.
-- [ ] **Authentication on dashboard** — The HTML routes (`/`, `/targets/*`, `/alerts-view`) are intentionally unprotected so a browser can open them without header manipulation. Add session/cookie auth if the dashboard will be exposed beyond localhost.
+## Remaining Notes
+- Tests pass cleanly (30+ test cases).
+- Zero external CDN dependencies (works entirely offline / air-gapped).

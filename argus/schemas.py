@@ -92,15 +92,40 @@ class ScanResultResponse(BaseModel):
 
 class AlertResponse(BaseModel):
     id: int
-    target_id: int
+    target_id: Optional[int] = None
     scan_result_id: Optional[int]
     alert_type: str
     message: str
     severity: str
     is_acknowledged: bool
+    triage_status: str
+    assigned_to: Optional[str]
+    notes: Optional[str]
+    resolved_at: Optional[datetime]
+    sla_minutes: Optional[int]
+    is_simulated: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class AlertTriage(BaseModel):
+    triage_status: Optional[str] = None   # new|investigating|escalated|resolved|false_positive
+    assigned_to: Optional[str] = None
+    notes: Optional[str] = None
+
+
+# ── Stats ─────────────────────────────────────────────────────────────────────
+
+class StatsResponse(BaseModel):
+    total_targets: int
+    open_alerts: int
+    critical_alerts: int
+    high_alerts: int
+    medium_alerts: int
+    low_alerts: int
+    avg_risk_score: float
+    simulated_mode: bool
 
 
 # ── Misc ──────────────────────────────────────────────────────────────────────

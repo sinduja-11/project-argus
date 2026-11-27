@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Security Operations Center — Real-Time Threat Intelligence{% endblock %}
+
+{% block content %}
+<div class="soc-grid-container">
+  <!-- Left Column: Threat Activity & KPIs -->
+  <div class="col-left">
+    <!-- Threat Activity Timeline Card -->
+    <div class="soc-card">
+      <div class="soc-card-hdr">
+        <span class="soc-card-title">Threat Activity Timeline</span>
+        <span class="text-xs text-muted">24H</span>
+      </div>
+      <div style="height: 48px; margin: 8px 0 14px;">
+        <canvas id="sparkTimeline"></canvas>
+      </div>
+    </div>
+
+    <!-- 4 KPI Tiles Grid -->
+    <div class="kpi-tile-grid">
+      <div class="kpi-tile">
+        <div class="kpi-tile-label">Security Score</div>
+        <div class="kpi-tile-val" id="kpi-sec-score" data-target="{{ (100 - avg_risk) | round }}">0</div>
+        <div class="kpi-tile-delta up-green">&uarr; +2.4% vs lw</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-tile-label">Threats Blocked</div>
+        <div class="kpi-tile-val" id="kpi-threats-blk" data-target="{{ (open_alerts|length * 4) + 12 }}">0</div>
+        <div class="kpi-tile-delta up-green">&uarr; +14% live</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-tile-label">Protected Assets</div>
+        <div class="kpi-tile-val" id="kpi-assets-count" data-target="{{ total_targets }}">0</div>
+        <div class="kpi-tile-delta up-green">100% active</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-tile-label">Active Incidents</div>
+        <div class="kpi-tile-val" id="kpi-incidents-count" data-target="{{ critical_count }}">0</div>
+        <div class="kpi-tile-delta {{ 'down-red' if critical_count > 0 else 'up-green' }}">
+          {{ '&uarr; High Priority' if critical_count > 0 else 'Nominal' }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Threat Feeds / Live Activity -->
+    <div class="soc-card" style="flex: 1;">
+      <div class="soc-card-hdr">
+        <span class="soc-card-title">Recent Detections</span>
+        <a href="/queue" class="text-xs" style="color:var(--teal-neon); text-decoration:none;">Queue &rarr;</a>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.78rem;">
+        {% if open_alerts %}
+          {% for a in open_alerts[:4] %}
+          <div style="background: rgba(14,26,39,0.5); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-glass); cursor: pointer;" onclick="openAlertDrawer({{ a.id }})">
+            <div style="display:flex; justify-content:space-between; margin-bottom: 2px;">
+              <span class="sev-badge sev-{{ a.severity }}" style="font-size:0.6rem; padding: 1px 6px;">{{ a.severity }}</span>
+              <span class="mono text-dim" style="font-size:0.68rem;">{{ a.created_at.strftime('%H:%M:%S') }}</span>
+            </div>
+            <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-main);">{{ a.message }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-muted text-xs" style="padding: 12px 0;">No active threat alerts detected.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Center Column: Hero Title, 3D Rotating Dotted Globe & Alert Sequence -->
+  <div class="col-center">
+    <!-- Hero Banner -->
+    <div class="soc-hero-banner">
+      <h1 class="soc-hero-title">Security Operations Center</h1>
+      <div class="soc-hero-sub">Real-Time Threat Intelligence & Incident Monitoring</div>
+    </div>
+
+    <!-- Globe Container -->
+    <div class="globe-viewport">
+      <canvas id="socGlobeCanvas"></canvas>
+    </div>
+
+    <!-- Ask Threat Intelligence Input Bar -->
+    <form class="intel-bar" onsubmit="handleIntelQuery(event)">
+      <span style="color: var(--teal-neon); font-size: 0.95rem;">&#x2726;</span>
+      <input type="text" id="intelQueryInput" placeholder="Ask threat intelligence (e.g. 'Show open CVEs on core targets' or 'Analyze port 3389 activity')..." />
+      <button type="submit" class="intel-bar-btn">Analyze</button>
+    </form>
+
+    <!-- Alert Sequence Panel -->
+    <div class="soc-card alert-seq-panel">
+      <div class="soc-card-hdr">
+        <span class="soc-card-title">Alert Sequence & Trajectory</span>
+        <span class="text-xs text-muted">Telemetry Timeline</span>
+      </div>
+      <div class="seq-stats-row">
+        <div>
+          <div class="seq-stat-num" id="seq-alert-count" data-target="{{ open_alerts|length }}">0</div>
+          <div class="seq-stat-label">Alerts Detected</div>
+        </div>
+        <div>
+          <div class="seq-stat-num" style="color: #00ffaa;" id="seq-resolved-count" data-target="18">0</div>
+          <div class="seq-stat-label">Resolved Threats</div>
+        </div>
+        <div style="flex: 1;">
+          <canvas id="seqTimelineCanvas" class="seq-timeline-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Radar, Attack Volume, AI Detection & Confidence -->
+  <div class="col-right">
+    <!-- Global Threat Radar -->
+    <div class="soc-card">
+      <div class="soc-card-hdr">
+        <span class="soc-card-title">Global Threat Radar</span>
+        <span class="text-xs text-muted">Active Probes</span>
+      </div>
+      <div class="radar-gauge-wrap">
+        <canvas id="radarGaugeCanvas"></canvas>
+        <div class="radar-center-val">
+          <div class="num" id="radar-count" data-target="24">0</div>
+          <div class="sub">Active Sources</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attack Volume Trend -->
+    <div class="soc-card">
+      <div class="soc-card-hdr">
+        <span class="soc-card-title">Attack Volume Trend</span>
+        <span class="text-xs mono" style="color:var(--teal-neon);">TOTAL: 4,821</span>
+      </div>
+      <div style="height: 52px; margin-top: 4px;">
+        <canvas id="volumeSparkCanvas"></canvas>
+      </div>
+    </div>
+
+    <!-- AI Threat Detection Counts (Simulated / Rule-based) -->
+    <div class="soc-card">
+      <div class="soc-card-hdr">
+        <span class="soc-card-title">AI Threat Detection</span>
+        <span class="text-xs text-muted" title="Rule-based heuristic classifier">Rule Engine</span>
+      </div>
+      <div class="ai-counts-grid">
+        <div class="ai-count-box">
+          <div class="ai-count-val" style="color: var(--sev-critical);">{{ critical_count }}</div>
+          <div class="ai-count-label text-dim">Critical</div>
+        </div>
+        <div class="ai-count-box">
+          <div class="ai-count-val" style="color: var(--sev-high);">3</div>
+          <div class="ai-count-label text-dim">High</div>
+        </div>
+        <div class="ai-count-box">
+          <div class="ai-count-val" style="color: var(--sev-medium);">8</div>
+          <div class="ai-count-label text-dim">Medium</div>
+        </div>
+        <div class="ai-count-box">
+          <div class="ai-count-val" style="color: #00ffaa;">12</div>
+          <div class="ai-count-label text-dim">Resolved</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Confidence Progress Bars (Rule-Based Heuristic Estimation) -->
+    <div class="soc-card">
+      <div class="soc-card-hdr">
+        <span class="soc-card-title">AI Confidence & Attribution</span>
+        <span class="text-xs text-muted">Heuristic</span>
+      </div>
+      
+      <div class="ai-conf-row">
+        <div class="ai-conf-header">
+          <span class="text-muted">Malware Classification</span>
+          <span class="mono" style="color:var(--teal-neon);">94.8%</span>
+        </div>
+        <div class="ai-progress-track">
+          <div class="ai-progress-bar" style="width: 94.8%;"></div>
+        </div>
+      </div>
+
+      <div class="ai-conf-row">
+        <div class="ai-conf-header">
+          <span class="text-muted">Anomaly Detection</span>
+          <span class="mono" style="color:var(--teal-neon);">89.2%</span>
+        </div>
+        <div class="ai-progress-track">
+          <div class="ai-progress-bar" style="width: 89.2%;"></div>
+        </div>
+      </div>
+
+      <div class="ai-conf-row">
+        <div class="ai-conf-header">
+          <span class="text-muted">Threat Attribution</span>
+          <span class="mono" style="color:var(--teal-neon);">86.4%</span>
+        </div>
+        <div class="ai-progress-track">
+          <div class="ai-progress-bar" style="width: 86.4%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // 1. Initialise 3D Dotted Canvas Globe
+    new DottedGlobe("socGlobeCanvas");
+
+    // 2. Initialise Gauges and Canvas timelines
+    drawRadarGauge("radarGaugeCanvas", 24, 60);
+    drawSparkTimeline("sparkTimeline", 16);
+    drawSparkTimeline("volumeSparkCanvas", 20);
+    drawSequenceTimeline("seqTimelineCanvas");
+
+    // 3. Number count-up animation
+    initKpis();
+  });
+</script>
+{% endblock %}

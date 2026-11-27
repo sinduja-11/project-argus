@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Monitored Targets — Project Argus{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end;">
+  <div>
+    <h1 class="page-title">Perimeter Target Inventory</h1>
+    <div class="page-sub">Asset risk posture, automated scan schedules, and immediate manual scan execution.</div>
+  </div>
+  <div>
+    <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Add Target</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name / Asset</th>
+          <th>Type</th>
+          <th>Host / Value</th>
+          <th>Risk Score</th>
+          <th>Scan Interval</th>
+          <th>Last Scanned</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if targets %}
+          {% for t in targets %}
+          <tr id="target-row-{{ t.id }}">
+            <td>
+              <a href="/targets/{{ t.id }}" class="text-accent" style="text-decoration:none; font-weight:600;">{{ t.name }}</a>
+              {% if t.description %}
+                <div class="text-xs text-muted">{{ t.description }}</div>
+              {% endif %}
+            </td>
+            <td><span class="type-chip">{{ t.target_type }}</span></td>
+            <td><code class="mono">{{ t.value }}</code></td>
+            <td>
+              <span class="sev-badge sev-{{ t.risk_level | lower }}">{{ t.risk_level }} ({{ t.risk_score }}/100)</span>
+            </td>
+            <td>{{ t.scan_interval_minutes }}m</td>
+            <td class="text-muted text-xs mono">
+              {{ t.last_scanned_at.strftime('%Y-%m-%d %H:%M') if t.last_scanned_at else 'Never' }}
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              <button class="btn btn-sm btn-ghost" onclick="triggerScan({{ t.id }})">Scan Now</button>
+              <a href="/targets/{{ t.id }}" class="btn btn-sm btn-ghost">View</a>
+              <button class="btn btn-sm btn-danger" onclick="deleteTarget({{ t.id }}, '{{ t.name }}')">Delete</button>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="7" class="empty-state">No targets configured. Click '+ Add Target' above.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

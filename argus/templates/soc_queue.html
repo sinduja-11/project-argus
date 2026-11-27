@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Alert Queue — Project Argus{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end;">
+  <div>
+    <h1 class="page-title">Alert Triage Queue</h1>
+    <div class="page-sub">Operational queue with SLA deadline tracking, triage classification, and investigation notes.</div>
+  </div>
+  <div style="display: flex; gap: 8px;">
+    <button class="btn btn-ghost btn-sm" onclick="loadQueue()">↻ Refresh</button>
+  </div>
+</div>
+
+<div class="card">
+  <!-- Filter & Search Controls -->
+  <div class="filters-bar">
+    <input type="text" id="queue-search" class="filter-search" placeholder="Filter alerts by keyword..." oninput="filterQueue()" />
+    <select id="filter-severity" class="filter-select" onchange="filterQueue()">
+      <option value="">All Severities</option>
+      <option value="critical">Critical</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+    </select>
+    <select id="filter-status" class="filter-select" onchange="filterQueue()">
+      <option value="">All Statuses</option>
+      <option value="new" selected>New</option>
+      <option value="investigating">Investigating</option>
+      <option value="escalated">Escalated</option>
+      <option value="resolved">Resolved</option>
+      <option value="false_positive">False Positive</option>
+    </select>
+    <select id="filter-sort" class="filter-select" onchange="filterQueue()">
+      <option value="created_at_desc">Newest First</option>
+      <option value="severity_desc">Severity Priority</option>
+    </select>
+    <div class="text-xs text-muted ml-auto" id="queue-count">0 items</div>
+  </div>
+
+  <!-- Queue Table -->
+  <div class="tbl-wrap">
+    <table id="queue-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Severity</th>
+          <th>Title & Message</th>
+          <th>Target</th>
+          <th>Triage Status</th>
+          <th>SLA Expiry</th>
+          <th>Age</th>
+          <th style="text-align: right;">Action</th>
+        </tr>
+      </thead>
+      <tbody id="queue-tbody">
+        <!-- Injected via loadQueue() -->
+        <tr><td colspan="8" class="skeleton skeleton-row"></td></tr>
+        <tr><td colspan="8" class="skeleton skeleton-row"></td></tr>
+        <tr><td colspan="8" class="skeleton skeleton-row"></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    loadQueue();
+  });
+</script>
+{% endblock %}

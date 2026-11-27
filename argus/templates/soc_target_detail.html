@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ target.name }} — Target Inspection{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end;">
+  <div>
+    <div style="font-size: 0.8rem; margin-bottom: 4px;"><a href="/targets-view" class="text-accent" style="text-decoration:none;">&larr; Back to Targets</a></div>
+    <h1 class="page-title">{{ target.name }}</h1>
+    <div class="page-sub">
+      <span class="type-chip">{{ target.target_type }}</span>
+      <code class="mono" style="margin: 0 8px;">{{ target.value }}</code>
+      <span class="sev-badge sev-{{ target.risk_level | lower }}">{{ target.risk_level }} ({{ target.risk_score }}/100)</span>
+    </div>
+  </div>
+  <div style="display:flex; gap: 8px;">
+    <button class="btn btn-primary btn-sm" onclick="triggerScan({{ target.id }})">Trigger Full Scan</button>
+  </div>
+</div>
+
+<!-- Latest Checks 4-Card Grid -->
+<div class="kpi-row" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+  <!-- HTTP -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-hdr"><h3>HTTP Telemetry</h3></div>
+    <div class="card-body">
+      {% if latest.http %}
+        {% set d = latest.http.data %}
+        <div style="font-size: 1.1rem; font-weight: 700; color: {{ 'var(--success)' if d.is_up else 'var(--critical)' }};">
+          {{ 'ONLINE' if d.is_up else 'OFFLINE' }} ({{ d.status_code or 'ERR' }})
+        </div>
+        <div class="text-xs text-muted" style="margin-top: 6px;">Latency: {{ d.response_time_ms or 'N/A' }} ms</div>
+        {% if d.server %}<div class="text-xs text-muted">Server: {{ d.server }}</div>{% endif %}
+        {% if d.error %}<div class="text-xs text-critical" style="margin-top: 4px;">{{ d.error }}</div>{% endif %}
+      {% else %}
+        <div class="text-muted text-xs">No scan executed yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- SSL -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-hdr"><h3>SSL Certificate</h3></div>
+    <div class="card-body">
+      {% if latest.ssl %}
+        {% set d = latest.ssl.data %}
+        <div style="font-size: 1.1rem; font-weight: 700; color: {{ 'var(--success)' if d.is_valid else 'var(--critical)' }};">
+          {{ 'VALID CERT' if d.is_valid else 'INVALID CERT' }}
+        </div>
+        <div class="text-xs text-muted" style="margin-top: 6px;">Expires in: {{ d.days_until_expiry if d.days_until_expiry is not none else 'N/A' }} days</div>
+        {% if d.issuer and d.issuer.organizationName %}<div class="text-xs text-muted">Issuer: {{ d.issuer.organizationName }}</div>{% endif %}
+        {% if d.error %}<div class="text-xs text-critical" style="margin-top: 4px;">{{ d.error }}</div>{% endif %}
+      {% else %}
+        <div class="text-muted text-xs">Not scanned / Non-TLS.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- DNS -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-hdr"><h3>DNS Records</h3></div>
+    <div class="card-body">
+      {% if latest.dns %}
+        {% set recs = latest.dns.data.records or {} %}
+        {% for rtype in ['A', 'MX', 'NS'] %}
+          {% if recs.get(rtype) %}
+            <div class="text-xs"><strong style="color:var(--text);">{{ rtype }}:</strong> <code class="mono">{{ recs[rtype] | join(', ') }}</code></div>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        <div class="text-muted text-xs">No DNS telemetry.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Ports -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-hdr"><h3>Exposed Ports</h3></div>
+    <div class="card-body">
+      {% if latest.port %}
+        {% set d = latest.port.data %}
+        <div style="font-size: 1.1rem; font-weight: 700;">{{ d.open_count }} Open</div>
+        <div class="text-xs text-muted" style="margin-top: 6px;">
+          Ports: <code class="mono">{{ d.open_ports | join(', ') if d.open_ports else 'None detected' }}</code>
+        </div>
+      {% else %}
+        <div class="text-muted text-xs">No port checks.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Alerts Table -->
+<div class="card" style="margin-top: 20px;">
+  <div class="card-hdr"><h2>Target Alerts</h2></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Severity</th>
+          <th>Type</th>
+          <th>Message</th>
+          <th>Status</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if alerts %}
+          {% for a in alerts %}
+          <tr onclick="openAlertDrawer({{ a.id }})">
+            <td><span class="sev-badge sev-{{ a.severity }}">{{ a.severity }}</span></td>
+            <td><code>{{ a.alert_type }}</code></td>
+            <td>{{ a.message }}</td>
+            <td><span class="status-pill status-{{ a.triage_status }}">{{ a.triage_status }}</span></td>
+            <td class="text-xs text-muted mono">{{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="5" class="empty-state">No alerts recorded for this target.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

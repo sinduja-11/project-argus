@@ -59,7 +59,7 @@ class Alert(Base):
     __tablename__ = "alerts"
 
     id = Column(Integer, primary_key=True, index=True)
-    target_id = Column(Integer, ForeignKey("targets.id", ondelete="CASCADE"), nullable=False)
+    target_id = Column(Integer, ForeignKey("targets.id", ondelete="CASCADE"), nullable=True)
     scan_result_id = Column(
         Integer, ForeignKey("scan_results.id", ondelete="SET NULL"), nullable=True,
     )
@@ -67,6 +67,15 @@ class Alert(Base):
     message = Column(Text, nullable=False)
     severity = Column(String(20), nullable=False, default="medium")  # low|medium|high|critical
     is_acknowledged = Column(Boolean, default=False, nullable=False)
+    # Triage workflow
+    triage_status = Column(String(30), default="new", nullable=False)  # new|investigating|escalated|resolved|false_positive
+    assigned_to = Column(String(100), nullable=True)
+    notes = Column(Text, nullable=True)
+    resolved_at = Column(DateTime, nullable=True)
+    # SLA breach minutes (derived from severity if None)
+    sla_minutes = Column(Integer, nullable=True)
+    # Demo / simulated data flag
+    is_simulated = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=_now)
 
     target = relationship("Target", back_populates="alerts")
