@@ -101,10 +101,20 @@ function handleSearch(e) {
 
 // ── Target Operations ────────────────────────────────────────────────────────
 function openAddModal() {
-  document.getElementById("add-modal")?.classList.add("open");
+  const m = document.getElementById("add-modal");
+  if (m) m.classList.add("open");
 }
 function closeAddModal() {
-  document.getElementById("add-modal")?.classList.remove("open");
+  const m = document.getElementById("add-modal");
+  if (m) m.classList.remove("open");
+}
+
+function handleRefresh(btn) {
+  if (btn) btn.classList.add("spinning");
+  showToast("Refreshing SOC telemetry...", "info");
+  setTimeout(() => {
+    window.location.reload();
+  }, 350);
 }
 
 async function submitAddTarget(e) {

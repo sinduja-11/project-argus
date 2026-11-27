@@ -1,136 +1,118 @@
 {% extends "base.html" %}
-{% block title %}Dashboard — Project Argus{% endblock %}
+{% block title %}Dashboard — Project Argus SOC{% endblock %}
 
 {% block content %}
-<section class="page-header">
-  <div>
-    <h1>Security Monitoring Dashboard</h1>
-    <p class="subtitle">Monitor authorized domains, IPs, and URLs for uptime, SSL, DNS, and open ports.</p>
-  </div>
-  <div class="header-actions">
-    <a href="/api/export/json" class="btn btn-secondary" download>Export JSON</a>
-    <a href="/api/export/csv" class="btn btn-secondary" download>Export CSV</a>
-    <button type="button" class="btn btn-primary" onclick="openAddModal()">+ Add Target</button>
-  </div>
-</section>
-
-<section class="stats-grid">
-  <div class="stat-card">
-    <div class="stat-label">Total Targets</div>
-    <div class="stat-value">{{ total_targets }}</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-label">Critical Risk</div>
-    <div class="stat-value text-critical">{{ critical_count }}</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-label">High Risk</div>
-    <div class="stat-value text-high">{{ high_count }}</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-label">Unacknowledged Alerts</div>
-    <div class="stat-value text-medium">{{ unacked_alerts }}</div>
-  </div>
-</section>
-
-<section class="card">
-  <div class="card-header">
-    <h2>Monitored Targets</h2>
-  </div>
-  {% if targets %}
-  <div class="table-wrap">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Target</th>
-          <th>Risk</th>
-          <th>Interval</th>
-          <th>Last Scanned</th>
-          <th class="text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for t in targets %}
-        <tr id="target-row-{{ t.id }}">
-          <td>
-            <a href="/targets/{{ t.id }}" class="target-link">{{ t.name }}</a>
-            {% if t.description %}
-              <div class="muted small">{{ t.description }}</div>
-            {% endif %}
-          </td>
-          <td><span class="type-pill">{{ t.target_type }}</span></td>
-          <td><code>{{ t.value }}</code></td>
-          <td>
-            <span class="badge badge-{{ t.risk_level | lower }}">
-              {{ t.risk_level }} ({{ t.risk_score }})
-            </span>
-          </td>
-          <td>{{ t.scan_interval_minutes }}m</td>
-          <td class="muted small">
-            {% if t.last_scanned_at %}
-              {{ t.last_scanned_at.strftime('%Y-%m-%d %H:%M UTC') }}
-            {% else %}
-              Never
-            {% endif %}
-          </td>
-          <td class="text-right actions-cell">
-            <button type="button" class="btn btn-sm btn-secondary" onclick="triggerScan({{ t.id }})">Scan Now</button>
-            <a href="/targets/{{ t.id }}" class="btn btn-sm btn-ghost">Details</a>
-            <button type="button" class="btn btn-sm btn-danger" onclick="deleteTarget({{ t.id }}, '{{ t.name | e }}')">Delete</button>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-  <div class="empty-state">
-    <p>No targets configured yet.</p>
-    <button type="button" class="btn btn-primary" onclick="openAddModal()">Add your first target</button>
-  </div>
-  {% endif %}
-</section>
-
-<!-- Add Target Modal -->
-<div id="add-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-  <div class="modal-backdrop" onclick="closeAddModal()"></div>
-  <div class="modal-content">
-    <div class="modal-header">
-      <h3 id="modal-title">Add Monitored Target</h3>
-      <button type="button" class="close-btn" onclick="closeAddModal()">&times;</button>
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 24px;">
+  <!-- Page Header -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">Security Monitoring Dashboard</h1>
+      <p style="color: var(--text-muted); font-size: 0.85rem;">Perimeter assets telemetry: HTTP availability, TLS validation, DNS integrity, and port exposure.</p>
     </div>
-    <form id="add-target-form" onsubmit="submitAddTarget(event)">
-      <div class="form-group">
-        <label for="target-name">Name</label>
-        <input id="target-name" name="name" type="text" required maxlength="100" placeholder="e.g. Example Prod" />
-      </div>
-      <div class="form-group">
-        <label for="target-type">Type</label>
-        <select id="target-type" name="target_type" required>
-          <option value="domain">Domain</option>
-          <option value="url">URL</option>
-          <option value="ip">IP Address</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="target-value">Value</label>
-        <input id="target-value" name="value" type="text" required maxlength="500" placeholder="example.com or https://example.com" />
-      </div>
-      <div class="form-group">
-        <label for="target-interval">Scan Interval (minutes)</label>
-        <input id="target-interval" name="scan_interval_minutes" type="number" min="1" max="10080" value="60" required />
-      </div>
-      <div class="form-group">
-        <label for="target-desc">Description (optional)</label>
-        <input id="target-desc" name="description" type="text" placeholder="Notes about this target" />
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
-        <button type="submit" class="btn btn-primary">Add Target</button>
-      </div>
-    </form>
+    <div style="display: flex; gap: 10px;">
+      <a href="/api/export/json" class="btn btn-secondary" download>Export JSON</a>
+      <a href="/api/export/csv" class="btn btn-secondary" download>Export CSV</a>
+      <button type="button" class="btn btn-primary" onclick="openAddModal()">+ Add Target</button>
+    </div>
+  </div>
+
+  <!-- 4-Column Responsive KPI Cards -->
+  <div class="kpi-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px;">
+    <div class="soc-card">
+      <div class="soc-card-title">Total Targets</div>
+      <div class="kpi-tile-val" id="kpi-total-targets" data-target="{{ total_targets }}">{{ total_targets }}</div>
+      <div class="text-xs text-muted">Active perimeter scope</div>
+    </div>
+    <div class="soc-card">
+      <div class="soc-card-title" style="color: var(--sev-critical);">Critical Risk</div>
+      <div class="kpi-tile-val" style="color: var(--sev-critical);" id="kpi-crit-risk" data-target="{{ critical_count }}">{{ critical_count }}</div>
+      <div class="text-xs text-muted">Immediate response tier</div>
+    </div>
+    <div class="soc-card">
+      <div class="soc-card-title" style="color: var(--sev-high);">High Risk</div>
+      <div class="kpi-tile-val" style="color: var(--sev-high);" id="kpi-high-risk" data-target="{{ high_count }}">{{ high_count }}</div>
+      <div class="text-xs text-muted">Action item SLA breach</div>
+    </div>
+    <div class="soc-card">
+      <div class="soc-card-title" style="color: var(--teal-neon);">Unacknowledged Alerts</div>
+      <div class="kpi-tile-val" style="color: var(--teal-neon);" id="kpi-unack-alerts" data-target="{{ unacked_alerts }}">{{ unacked_alerts }}</div>
+      <div class="text-xs text-muted">Pending analyst triage</div>
+    </div>
+  </div>
+
+  <!-- Monitored Targets Table / Empty State -->
+  <div class="soc-card">
+    <div class="soc-card-hdr">
+      <span class="soc-card-title">Monitored Perimeter Targets</span>
+      <button class="btn btn-sm btn-ghost" onclick="openAddModal()">+ Add Target</button>
+    </div>
+
+    {% if targets %}
+    <div style="overflow-x: auto;">
+      <table class="table-dark">
+        <thead>
+          <tr>
+            <th>Asset Name</th>
+            <th>Type</th>
+            <th>Host / Endpoint</th>
+            <th>Risk Posture</th>
+            <th>Interval</th>
+            <th>Last Scanned</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in targets %}
+          <tr id="target-row-{{ t.id }}">
+            <td>
+              <a href="/targets/{{ t.id }}" style="color: var(--teal-neon); text-decoration: none; font-weight: 600;">{{ t.name }}</a>
+              {% if t.description %}
+                <div class="text-xs text-muted">{{ t.description }}</div>
+              {% endif %}
+            </td>
+            <td><span class="type-chip">{{ t.target_type }}</span></td>
+            <td><code class="mono" style="color: var(--teal-neon);">{{ t.value }}</code></td>
+            <td>
+              <span class="sev-badge sev-{{ t.risk_level | lower }}">
+                {{ t.risk_level }} ({{ t.risk_score }})
+              </span>
+            </td>
+            <td>{{ t.scan_interval_minutes }}m</td>
+            <td class="text-xs text-muted mono">
+              {% if t.last_scanned_at %}
+                {{ t.last_scanned_at.strftime('%Y-%m-%d %H:%M UTC') }}
+              {% else %}
+                Never
+              {% endif %}
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              <button type="button" class="btn btn-sm btn-secondary" onclick="triggerScan({{ t.id }})">Scan Now</button>
+              <a href="/targets/{{ t.id }}" class="btn btn-sm btn-ghost">Details</a>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteTarget({{ t.id }}, '{{ t.name | e }}')">Delete</button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="padding: 48px; text-align: center;">
+      <div style="font-size: 2.2rem; color: var(--teal-neon); margin-bottom: 12px;">&#9673;</div>
+      <div style="font-size: 1.05rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px;">No Scoped Assets Configured</div>
+      <p style="color: var(--text-muted); font-size: 0.85rem; max-width: 420px; margin: 0 auto 18px;">
+        Enroll your domains, hostnames, IP addresses, or web endpoints to enable automated security scans and real-time threat detection.
+      </p>
+      <button type="button" class="btn btn-primary" onclick="openAddModal()">Add your first target</button>
+    </div>
+    {% endif %}
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    initKpis();
+  });
+</script>
 {% endblock %}

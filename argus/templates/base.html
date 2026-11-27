@@ -64,7 +64,7 @@
           <input type="text" id="global-search" class="top-search-input" placeholder="Search threats, targets, CVEs..." onkeyup="handleSearch(event)" />
         </div>
 
-        <button class="chip-select" onclick="window.location.reload()" title="Refresh Dashboard Telemetry">&#x21bb;</button>
+        <button class="chip-select" onclick="handleRefresh(this)" title="Refresh Dashboard Telemetry">&#x21bb;</button>
         <div class="soc-avatar" onclick="promptApiKey()" title="Operator Profile & API Auth">OP</div>
       </header>
 
