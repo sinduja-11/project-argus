@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}{{ target.name }} — Project Argus{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <div class="breadcrumb"><a href="/">&larr; Back to Dashboard</a></div>
+    <h1>{{ target.name }}</h1>
+    <p class="subtitle">
+      <span class="type-pill">{{ target.target_type }}</span>
+      <code>{{ target.value }}</code>
+      &middot;
+      <span class="badge badge-{{ target.risk_level | lower }}">{{ target.risk_level }} ({{ target.risk_score }}/100)</span>
+    </p>
+  </div>
+  <div class="header-actions">
+    <a href="/api/export/json?target_id={{ target.id }}" class="btn btn-secondary" download>Export JSON</a>
+    <a href="/api/export/csv?target_id={{ target.id }}" class="btn btn-secondary" download>Export CSV</a>
+    <button type="button" class="btn btn-primary" onclick="triggerScan({{ target.id }})">Run Scan Now</button>
+  </div>
+</section>
+
+<section class="scanner-grid">
+  <!-- HTTP Card -->
+  <div class="card">
+    <div class="card-header"><h3>HTTP Uptime</h3></div>
+    <div class="card-body">
+      {% if latest.http %}
+        {% set d = latest.http.data %}
+        <p><strong>Status:</strong> {{ 'UP' if d.is_up else 'DOWN' }} ({{ d.status_code or 'N/A' }})</p>
+        <p><strong>Response Time:</strong> {{ d.response_time_ms or 'N/A' }} ms</p>
+        {% if d.server %}<p><strong>Server:</strong> {{ d.server }}</p>{% endif %}
+        {% if d.error %}<p class="text-critical"><strong>Error:</strong> {{ d.error }}</p>{% endif %}
+      {% else %}
+        <p class="muted">No HTTP scan yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- SSL Card -->
+  <div class="card">
+    <div class="card-header"><h3>SSL Certificate</h3></div>
+    <div class="card-body">
+      {% if latest.ssl %}
+        {% set d = latest.ssl.data %}
+        <p><strong>Valid:</strong> {{ 'Yes' if d.is_valid else 'No' }}</p>
+        <p><strong>Days Until Expiry:</strong> {{ d.days_until_expiry if d.days_until_expiry is not none else 'N/A' }}</p>
+        {% if d.issuer and d.issuer.organizationName %}
+          <p><strong>Issuer:</strong> {{ d.issuer.organizationName }}</p>
+        {% endif %}
+        {% if d.error %}<p class="text-critical"><strong>Error:</strong> {{ d.error }}</p>{% endif %}
+      {% else %}
+        <p class="muted">No SSL scan (or not applicable).</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- DNS Card -->
+  <div class="card">
+    <div class="card-header"><h3>DNS Records</h3></div>
+    <div class="card-body">
+      {% if latest.dns %}
+        {% set recs = latest.dns.data.records or {} %}
+        {% for rtype, vals in recs.items() %}
+          {% if vals %}
+            <p><strong>{{ rtype }}:</strong> <code>{{ vals | join(', ') }}</code></p>
+          {% endif %}
+        {% endfor %}
+        {% if latest.dns.data.errors %}
+          <p class="text-critical"><strong>Errors:</strong> {{ latest.dns.data.errors }}</p>
+        {% endif %}
+      {% else %}
+        <p class="muted">No DNS scan (or not applicable).</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Ports Card -->
+  <div class="card">
+    <div class="card-header"><h3>Open Ports</h3></div>
+    <div class="card-body">
+      {% if latest.port %}
+        {% set d = latest.port.data %}
+        <p><strong>Open Count:</strong> {{ d.open_count }}</p>
+        {% if d.open_ports %}
+          <p><strong>Ports:</strong> <code>{{ d.open_ports | join(', ') }}</code></p>
+        {% else %}
+          <p class="muted">No common ports open.</p>
+        {% endif %}
+      {% else %}
+        <p class="muted">No port scan yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header"><h2>Recent Alerts</h2></div>
+  {% if alerts %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Severity</th><th>Type</th><th>Message</th><th>Created</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr>
+          <td><span class="badge badge-{{ a.severity }}">{{ a.severity }}</span></td>
+          <td><code>{{ a.alert_type }}</code></td>
+          <td>{{ a.message }}</td>
+          <td class="muted small">{{ a.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+          <td>
+            {% if a.is_acknowledged %}
+              <span class="muted small">Acknowledged</span>
+            {% else %}
+              <button type="button" class="btn btn-sm btn-secondary" onclick="ackAlert({{ a.id }})">Acknowledge</button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><p>No alerts for this target.</p></div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-header"><h2>Scan History</h2></div>
+  {% if history %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Time (UTC)</th><th>Scanner</th><th>Success</th><th>Summary</th></tr>
+      </thead>
+      <tbody>
+        {% for s in history %}
+        <tr>
+          <td class="muted small">{{ s.ran_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td><span class="type-pill">{{ s.scanner_type }}</span></td>
+          <td>{{ 'Pass' if s.success else 'Fail' }}</td>
+          <td>{{ s.summary }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><p>No scan history yet.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

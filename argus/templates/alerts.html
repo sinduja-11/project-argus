@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Alerts — Project Argus{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>Security Alerts</h1>
+    <p class="subtitle">{{ unacked_count }} unacknowledged alert(s)</p>
+  </div>
+</section>
+
+<section class="card">
+  {% if alerts %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Severity</th>
+          <th>Target</th>
+          <th>Type</th>
+          <th>Message</th>
+          <th>Time (UTC)</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr id="alert-row-{{ a.id }}" class="{% if a.is_acknowledged %}muted{% endif %}">
+          <td><span class="badge badge-{{ a.severity }}">{{ a.severity }}</span></td>
+          <td><a href="/targets/{{ a.target_id }}" class="target-link">#{{ a.target_id }}</a></td>
+          <td><code>{{ a.alert_type }}</code></td>
+          <td>{{ a.message }}</td>
+          <td class="small">{{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td class="text-right actions-cell">
+            {% if not a.is_acknowledged %}
+              <button type="button" class="btn btn-sm btn-secondary" onclick="ackAlert({{ a.id }})">Acknowledge</button>
+            {% else %}
+              <span class="small">Acked</span>
+            {% endif %}
+            <button type="button" class="btn btn-sm btn-danger" onclick="deleteAlert({{ a.id }})">Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><p>No alerts recorded yet.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

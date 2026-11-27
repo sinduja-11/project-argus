@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Project Argus{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-icon">&#9673;</span>
+        <span>Project Argus</span>
+      </a>
+      <nav class="nav-links">
+        <a href="/" class="nav-link {% if request.url.path == '/' %}active{% endif %}">Dashboard</a>
+        <a href="/alerts-view" class="nav-link {% if request.url.path == '/alerts-view' %}active{% endif %}">
+          Alerts
+          {% if unacked_alerts is defined and unacked_alerts > 0 %}
+            <span class="badge badge-critical">{{ unacked_alerts }}</span>
+          {% elif unacked_count is defined and unacked_count > 0 %}
+            <span class="badge badge-critical">{{ unacked_count }}</span>
+          {% endif %}
+        </a>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="promptApiKey()" title="Set API Key for protected /api calls">API Key</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Project Argus &mdash; Authorized security monitoring only.</span>
+    </div>
+  </footer>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="/static/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
